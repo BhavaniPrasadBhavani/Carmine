@@ -174,10 +174,13 @@ Respond with ONLY a JSON object in this exact format:
 
 export async function getPredictions(userId: string) {
   try {
-    const results = await db.query.predictions.findMany({
-      where: (predictions, { eq }) => eq(predictions.userId, userId),
-      orderBy: (predictions, { desc }) => [desc(predictions.createdAt)],
-    });
+    const { eq, desc } = await import("drizzle-orm");
+    
+    const results = await db
+      .select()
+      .from(predictions)
+      .where(eq(predictions.userId, userId))
+      .orderBy(desc(predictions.createdAt));
 
     return {
       success: true,
@@ -187,6 +190,7 @@ export async function getPredictions(userId: string) {
       })),
     };
   } catch (error) {
+    console.error("Get predictions error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -196,9 +200,12 @@ export async function getPredictions(userId: string) {
 
 export async function deletePrediction(id: string) {
   try {
-    await db.delete(predictions).where((p) => p.id === id);
+    const { eq } = await import("drizzle-orm");
+    
+    await db.delete(predictions).where(eq(predictions.id, id));
     return { success: true };
   } catch (error) {
+    console.error("Delete prediction error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
